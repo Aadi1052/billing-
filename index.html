@@ -359,14 +359,23 @@
           </div>
         </div>
 
-        <button class="btn btn-whatsapp btn-lg" id="sendWhatsappBtn" type="button">
-          <span>💬</span> Send Bill on WhatsApp
+        <button class="btn btn-whatsapp btn-lg" id="sendWhatsappPdfBtn" type="button">
+          <span>📄</span> Send PDF on WhatsApp
         </button>
 
         <div class="action-row" style="margin-top: 0.65rem;">
-          <button class="btn btn-secondary" id="printBillBtn" type="button">
-            🖨️ Print / PDF
+          <button class="btn btn-ghost" id="sendWhatsappBtn" type="button">
+            💬 Text WA
           </button>
+          <button class="btn btn-secondary" id="downloadPdfBtn" type="button">
+            📥 Save PDF
+          </button>
+          <button class="btn btn-ghost" id="printBillBtn" type="button">
+            🖨️ Print
+          </button>
+        </div>
+
+        <div class="two-col" style="margin-top: 0.55rem;">
           <button class="btn btn-ghost" id="copyBillTextBtn" type="button">
             📋 Copy Text
           </button>
@@ -656,6 +665,7 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <script src="vendor/jspdf.umd.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -515,7 +515,7 @@
     lines.push(`*${s.shopName || "My Dukan"}*`);
     if (s.tagline) lines.push(`_${s.tagline}_`);
     if (s.address) lines.push(`📍 ${s.address}`);
-    if (s.phone) lines.push(`📞 ${s.phone}`);
+    if (s.phone) lines.push(`📞 Shop Ph: ${s.phone}`);
     if (s.gstin) lines.push(`GSTIN: ${s.gstin}`);
 
     lines.push("--------------------------------");
@@ -523,7 +523,6 @@
     lines.push(`*Date:* ${formatDateTime(bill.createdAt)}`);
     if (bill.customerName) lines.push(`*Customer:* ${bill.customerName}`);
     if (bill.customerAddress) lines.push(`*Address:* ${bill.customerAddress}`);
-    if (bill.customerPhone) lines.push(`*Mobile:* ${bill.customerPhone}`);
     lines.push(`*Payment:* ${bill.paymentMode}`);
     lines.push("--------------------------------");
     lines.push("*Items:*");
@@ -573,13 +572,268 @@
     return digits;
   }
 
-  function openWhatsAppUrl(phone, text) {
-    const cleanPhone = formatPhoneForWhatsApp(phone);
+  function openWhatsAppUrl(customerPhone, text) {
+    const cleanPhone = formatPhoneForWhatsApp(customerPhone);
     const encoded = encodeURIComponent(text);
     const url = cleanPhone
       ? `https://wa.me/${cleanPhone}?text=${encoded}`
       : `https://api.whatsapp.com/send?text=${encoded}`;
     window.open(url, "_blank", "noopener,noreferrer");
+  }
+
+  function stripNonAsciiForPdf(str) {
+    return String(str ?? "")
+      .replace(/₹/g, "Rs.")
+      .replace(/[^\x20-\x7E]/g, "")
+      .trim();
+  }
+
+  function buildBillPdfData(bill) {
+    const JsPdfCtor = window.jspdf && window.jspdf.jsPDF;
+    if (!JsPdfCtor) {
+      showToast("PDF generator load nahi hua.");
+      return null;
+    }
+
+    const s = state.settings;
+    const doc = new JsPdfCtor({ unit: "mm", format: "a4" });
+    const pageW = 210;
+    const margin = 14;
+    const rightX = pageW - margin;
+    let y = 16;
+
+    // Shop Header
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(17);
+    doc.setTextColor(15, 118, 110);
+    doc.text(stripNonAsciiForPdf(s.shopName || "My Dukan"), margin, y);
+    y += 6;
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9.5);
+    doc.setTextColor(70, 70, 70);
+    if (s.tagline) {
+      doc.text(stripNonAsciiForPdf(s.tagline), margin, y);
+      y += 4.5;
+    }
+    if (s.address) {
+      const addrLines = doc.splitTextToSize(stripNonAsciiForPdf(s.address), 180);
+      doc.text(addrLines, margin, y);
+      y += addrLines.length * 4.5;
+    }
+    const shopMeta = [
+      s.phone ? `Shop Ph: ${stripNonAsciiForPdf(s.phone)}` : "",
+      s.gstin ? `GSTIN: ${stripNonAsciiForPdf(s.gstin)}` : "",
+    ]
+      .filter(Boolean)
+      .join("   |   ");
+    if (shopMeta) {
+      doc.text(shopMeta, margin, y);
+      y += 5;
+    }
+
+    doc.setDrawColor(200, 205, 200);
+    doc.line(margin, y, rightX, y);
+    y += 6;
+
+    // Bill Info (Left) & Bill To Customer (Right)
+    const metaStartY = y;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.setTextColor(25, 25, 25);
+    doc.text(`Bill No: ${stripNonAsciiForPdf(bill.billNo)}`, margin, y);
+    y += 5;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9.5);
+    doc.text(`Date: ${stripNonAsciiForPdf(formatDateTime(bill.createdAt))}`, margin, y);
+    y += 5;
+    doc.text(`Payment: ${stripNonAsciiForPdf(bill.paymentMode || "Cash")}`, margin, y);
+    const leftEndY = y + 5;
+
+    let cy = metaStartY;
+    const custX = 112;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.text("Bill To:", custX, cy);
+    cy += 5;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9.5);
+    doc.text(stripNonAsciiForPdf(bill.customerName || "Walk-in Customer"), custX, cy);
+    cy += 4.5;
+    if (bill.customerPhone) {
+      doc.text(`Mobile: ${stripNonAsciiForPdf(bill.customerPhone)}`, custX, cy);
+      cy += 4.5;
+    }
+    if (bill.customerAddress) {
+      const cAddr = doc.splitTextToSize(stripNonAsciiForPdf(bill.customerAddress), rightX - custX);
+      doc.text(cAddr, custX, cy);
+      cy += cAddr.length * 4.5;
+    }
+
+    y = Math.max(leftEndY, cy) + 4;
+
+    // Table Header
+    doc.setFillColor(230, 244, 241);
+    doc.rect(margin, y, rightX - margin, 8, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9.5);
+    doc.setTextColor(15, 70, 65);
+    doc.text("#", margin + 2, y + 5.5);
+    doc.text("Item", margin + 10, y + 5.5);
+    doc.text("Qty", 126, y + 5.5, { align: "right" });
+    doc.text("Rate (Rs.)", 158, y + 5.5, { align: "right" });
+    doc.text("Amount (Rs.)", rightX - 2, y + 5.5, { align: "right" });
+    y += 11;
+
+    // Table Rows
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(25, 25, 25);
+    bill.items.forEach((item, idx) => {
+      const nameLines = doc.splitTextToSize(stripNonAsciiForPdf(item.name), 84);
+      const rowHeight = Math.max(6.5, nameLines.length * 4.8 + 2);
+      if (y + rowHeight > 265) {
+        doc.addPage();
+        y = 18;
+      }
+
+      const amt = roundMoney(item.price * item.qty);
+      doc.text(String(idx + 1), margin + 2, y);
+      doc.text(nameLines, margin + 10, y);
+      doc.text(`${formatQty(item.qty)} ${stripNonAsciiForPdf(item.unit)}`, 126, y, { align: "right" });
+      doc.text(Number(item.price).toFixed(2), 158, y, { align: "right" });
+      doc.text(amt.toFixed(2), rightX - 2, y, { align: "right" });
+
+      y += rowHeight;
+      doc.setDrawColor(235, 235, 235);
+      doc.line(margin, y - 2, rightX, y - 2);
+    });
+
+    y += 4;
+    if (y > 248) {
+      doc.addPage();
+      y = 20;
+    }
+
+    // Totals
+    const labelX = 135;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.text("Subtotal:", labelX, y);
+    doc.text(`Rs. ${bill.subtotal.toFixed(2)}`, rightX - 2, y, { align: "right" });
+    y += 5.5;
+
+    if (bill.discountAmount > 0) {
+      doc.text("Discount:", labelX, y);
+      doc.text(`-Rs. ${bill.discountAmount.toFixed(2)}`, rightX - 2, y, { align: "right" });
+      y += 5.5;
+    }
+
+    doc.setDrawColor(80, 80, 80);
+    doc.line(labelX, y - 1, rightX, y - 1);
+    y += 5;
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(12);
+    doc.text("GRAND TOTAL:", labelX, y);
+    doc.text(`Rs. ${bill.grandTotal.toFixed(2)}`, rightX - 2, y, { align: "right" });
+    y += 6.5;
+
+    if (bill.dueAmount > 0) {
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.text("Paid Amount:", labelX, y);
+      doc.text(`Rs. ${bill.paidAmount.toFixed(2)}`, rightX - 2, y, { align: "right" });
+      y += 5.5;
+
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(185, 28, 28);
+      doc.text("DUE / BAAKI:", labelX, y);
+      doc.text(`Rs. ${bill.dueAmount.toFixed(2)}`, rightX - 2, y, { align: "right" });
+      y += 6.5;
+      doc.setTextColor(25, 25, 25);
+    }
+
+    y += 4;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9.5);
+    doc.setTextColor(70, 70, 70);
+    if (s.upi) {
+      doc.text(`UPI ID: ${stripNonAsciiForPdf(s.upi)}`, margin, y);
+      y += 5;
+    }
+    if (bill.note) {
+      doc.text(`Note: ${stripNonAsciiForPdf(bill.note)}`, margin, y);
+      y += 5;
+    }
+    y += 4;
+    doc.setFont("helvetica", "bold");
+    doc.text(stripNonAsciiForPdf(s.footerNote) || "Thank you! Visit again.", pageW / 2, y, {
+      align: "center",
+    });
+
+    const safeBillNo = String(bill.billNo || "Invoice").replace(/[^a-zA-Z0-9_-]/g, "_");
+    const filename = `Bill-${safeBillNo}.pdf`;
+    const base64 = doc.output("datauristring");
+    return { doc, filename, base64 };
+  }
+
+  function sendBillPdfOnWhatsApp(bill) {
+    if (!bill.items || bill.items.length === 0) {
+      showToast("Please add at least 1 item to the bill first.");
+      return;
+    }
+    const pdfData = buildBillPdfData(bill);
+    if (!pdfData) return;
+
+    const customerPhone = formatPhoneForWhatsApp(bill.customerPhone);
+    if (!customerPhone) {
+      showToast("Customer WhatsApp No. nahi dala — WhatsApp me contact select karein.");
+    }
+
+    const caption = `${state.settings.shopName || "Dukan"} - Bill ${bill.billNo} (Total: ₹${bill.grandTotal.toFixed(2)})`;
+
+    if (window.AndroidNative && typeof window.AndroidNative.sharePdfToWhatsApp === "function") {
+      const ok = window.AndroidNative.sharePdfToWhatsApp(
+        pdfData.filename,
+        pdfData.base64,
+        customerPhone,
+        caption
+      );
+      if (!ok) {
+        showToast("WhatsApp open karne me problem aayi.");
+      }
+      return;
+    }
+
+    // Browser fallback: download PDF + open customer's WhatsApp chat
+    pdfData.doc.save(pdfData.filename);
+    showToast("PDF download ho gaya — WhatsApp chat me attach karein!");
+    openWhatsAppUrl(bill.customerPhone, generateWhatsAppMessage(bill));
+  }
+
+  function downloadOrShareBillPdf(bill) {
+    if (!bill.items || bill.items.length === 0) {
+      showToast("Please add at least 1 item to the bill first.");
+      return;
+    }
+    const pdfData = buildBillPdfData(bill);
+    if (!pdfData) return;
+
+    if (window.AndroidNative && typeof window.AndroidNative.shareOrDownloadPdf === "function") {
+      window.AndroidNative.shareOrDownloadPdf(pdfData.filename, pdfData.base64);
+      return;
+    }
+
+    pdfData.doc.save(pdfData.filename);
+    showToast(`Downloaded ${pdfData.filename}`);
+  }
+
+  function printBillDocument(bill) {
+    if (window.AndroidNative && typeof window.AndroidNative.printCurrentPage === "function") {
+      window.AndroidNative.printCurrentPage(`Bill-${bill.billNo || "Dukan"}`);
+      return;
+    }
+    window.print();
   }
 
   // ==================== KHATA BOOK LOGIC ====================
@@ -910,8 +1164,14 @@
             ${bill.items.length} item${bill.items.length === 1 ? "" : "s"} • ${escapeHtml(bill.paymentMode || "Cash")}
           </div>
           <div class="history-actions">
-            <button type="button" class="btn btn-whatsapp btn-sm" style="width:auto;" data-action="wa">
-              💬 WhatsApp
+            <button type="button" class="btn btn-whatsapp btn-sm" style="width:auto;" data-action="wa-pdf">
+              📄 PDF WA
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="wa">
+              💬 Text WA
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="pdf">
+              📥 PDF
             </button>
             <button type="button" class="btn btn-ghost btn-sm" data-action="load">
               Open
@@ -1166,6 +1426,15 @@
       showToast("Ready for new bill");
     });
 
+    $("sendWhatsappPdfBtn").addEventListener("click", () => {
+      const bill = state.lastSubmittedBill || buildCurrentBillObject();
+      if (!bill.items || bill.items.length === 0) {
+        showToast("Add items before sending on WhatsApp.");
+        return;
+      }
+      sendBillPdfOnWhatsApp(bill);
+    });
+
     $("sendWhatsappBtn").addEventListener("click", () => {
       const bill = state.lastSubmittedBill || buildCurrentBillObject();
       if (!bill.items || bill.items.length === 0) {
@@ -1175,13 +1444,22 @@
       sendBillOnWhatsApp(bill);
     });
 
+    $("downloadPdfBtn").addEventListener("click", () => {
+      const bill = state.lastSubmittedBill || buildCurrentBillObject();
+      if (!bill.items || bill.items.length === 0) {
+        showToast("Add items before saving PDF.");
+        return;
+      }
+      downloadOrShareBillPdf(bill);
+    });
+
     $("printBillBtn").addEventListener("click", () => {
       const bill = state.lastSubmittedBill || buildCurrentBillObject();
       if (!bill.items || bill.items.length === 0) {
         showToast("Add items before printing.");
         return;
       }
-      window.print();
+      printBillDocument(bill);
     });
 
     $("copyBillTextBtn").addEventListener("click", async () => {
@@ -1485,8 +1763,12 @@
       if (!bill) return;
 
       const action = e.target.dataset.action;
-      if (action === "wa") {
+      if (action === "wa-pdf") {
+        sendBillPdfOnWhatsApp(bill);
+      } else if (action === "wa") {
         sendBillOnWhatsApp(bill);
+      } else if (action === "pdf") {
+        downloadOrShareBillPdf(bill);
       } else if (action === "load") {
         loadBillIntoBilling(bill);
       } else if (action === "delete") {
