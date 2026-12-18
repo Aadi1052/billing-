@@ -1,0 +1,17 @@
+{
+  "name": "dukan-bill-khata",
+  "version": "1.0.0",
+  "description": "Campa Distributor Bill Generator & Khata Book Android App",
+  "private": true,
+  "scripts": {
+    "build:web": "node scripts/prepare-web.js",
+    "cap:sync": "npm run build:web && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}

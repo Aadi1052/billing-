@@ -1,0 +1,8 @@
+{
+  "appId": "com.dukan.campabill",
+  "appName": "Dukan Bill & Khata",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true
+  }
+}

@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dukan Bill &amp; Khata Book</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Bar with Left Corner 3-Line Hamburger Menu -->
+  <header class="topbar no-print">
+    <div class="topbar-left">
+      <button
+        type="button"
+        id="menuToggleBtn"
+        class="hamburger-btn"
+        aria-label="Open menu"
+        aria-expanded="false"
+        aria-controls="sideDrawer"
+      >
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+
+      <div class="brand">
+        <div>
+          <h1 id="headerShopName">Campa Beverage Agencies</h1>
+          <p class="brand-sub" id="headerShopMeta">Billing &amp; Khata Book</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div id="loggedInControls" class="auth-controls">
+        <span class="user-chip" id="headerUserBadge">👤 Owner</span>
+        <button type="button" class="btn btn-danger-ghost btn-sm" id="logoutBtn">
+          Logout
+        </button>
+      </div>
+      <button type="button" class="btn btn-primary btn-sm hidden" id="loginOpenBtn">
+        🔐 Dukan Login
+      </button>
+    </div>
+  </header>
+
+  <!-- Dukan Login Screen Overlay (shown when logged out) -->
+  <div id="loginOverlay" class="login-overlay hidden no-print" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+    <div class="login-card">
+      <div class="login-logo" aria-hidden="true">🏪</div>
+      <h2 id="loginTitle">Dukan Login</h2>
+      <p class="muted" id="loginSubtitle">Apni dukan ka billing &amp; khata kholne ke liye login karein</p>
+
+      <form id="loginForm" class="form-stack">
+        <div class="field">
+          <label for="loginUsernameInput">Dukan User / Mobile</label>
+          <input type="text" id="loginUsernameInput" required placeholder="e.g. Owner" autocomplete="username" />
+        </div>
+        <div class="field">
+          <label for="loginPinInput">PIN / Password</label>
+          <input type="password" id="loginPinInput" required placeholder="Enter PIN" inputmode="numeric" autocomplete="current-password" />
+        </div>
+        <p class="login-hint muted" id="loginHintText">Default PIN: <strong>1234</strong> (Settings me change kar sakte hain)</p>
+        <p class="login-error hidden" id="loginErrorMsg">Galat Username ya PIN!</p>
+        <button type="submit" class="btn btn-primary btn-lg">🔐 Login Karein</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Left Slide-Out Navigation Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop no-print" aria-hidden="true"></div>
+  <aside id="sideDrawer" class="side-drawer no-print" aria-label="Menu" aria-hidden="true">
+    <div class="drawer-header">
+      <div class="drawer-brand">
+        <span class="drawer-icon" aria-hidden="true">🧾</span>
+        <div>
+          <strong id="drawerShopName">My Dukan</strong>
+          <div class="muted" id="drawerShopPhone"></div>
+        </div>
+      </div>
+      <button type="button" id="drawerCloseBtn" class="drawer-close" aria-label="Close menu">✕</button>
+    </div>
+
+    <nav class="drawer-nav">
+      <button type="button" class="drawer-link active" data-tab="billing">
+        <span class="d-icon">🛒</span>
+        <span class="d-text">Billing</span>
+      </button>
+      <button type="button" class="drawer-link" data-tab="khata">
+        <span class="d-icon">📒</span>
+        <span class="d-text">Khata Book (Due)</span>
+        <span class="badge badge-due" id="drawerDueCount">0</span>
+      </button>
+      <button type="button" class="drawer-link" data-tab="history">
+        <span class="d-icon">📜</span>
+        <span class="d-text">Bill History</span>
+        <span class="badge" id="historyCount">0</span>
+      </button>
+
+      <div class="drawer-divider">Settings</div>
+
+      <button type="button" class="drawer-link" data-tab="shop-settings">
+        <span class="d-icon">🏪</span>
+        <span class="d-text">Dukan Details</span>
+      </button>
+      <button type="button" class="drawer-link" data-tab="item-settings">
+        <span class="d-icon">📦</span>
+        <span class="d-text">Add / Manage Items</span>
+        <span class="badge" id="drawerItemCount">0</span>
+      </button>
+    </nav>
+  </aside>
+
+  <main class="container" id="mainContainer">
+    <!-- ==================== PANEL 1: BILLING ==================== -->
+    <section id="tab-billing" class="tab-panel active">
+      <div class="billing-single no-print">
+        <!-- 1. Customer Details Card (Top) -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Customer Details</h2>
+              <p class="muted">Customer name, address &amp; mobile number</p>
+            </div>
+            <button class="btn btn-ghost btn-sm" id="newBillBtn" type="button">
+              + New Bill
+            </button>
+          </div>
+
+          <div class="customer-form-grid">
+            <div class="field">
+              <label for="customerName">Customer Name</label>
+              <input
+                type="text"
+                id="customerName"
+                list="khataCustomerSuggestions"
+                placeholder="e.g. Rahul Kirana Store"
+                autocomplete="off"
+              />
+              <datalist id="khataCustomerSuggestions"></datalist>
+            </div>
+            <div class="field">
+              <label for="customerPhone">Mobile / WhatsApp No.</label>
+              <input
+                type="tel"
+                id="customerPhone"
+                placeholder="10-digit mobile"
+                inputmode="tel"
+              />
+            </div>
+            <div class="field full-span">
+              <label for="customerAddress">Customer Address</label>
+              <input type="text" id="customerAddress" placeholder="e.g. Station Road, Ward 4" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Select Items & Submit Bill Card (Below) -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Select Items</h2>
+              <p class="muted" id="cartItemCountText">0 items added</p>
+            </div>
+            <div class="header-actions">
+              <button class="btn btn-ghost btn-sm" id="goToItemsSettingsBtn" type="button">
+                + Add New Item
+              </button>
+              <button class="btn btn-ghost btn-sm" id="addCustomItemToggleBtn" type="button">
+                Custom Item
+              </button>
+              <button class="btn btn-danger-ghost btn-sm" id="clearBillBtn" type="button">
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <!-- Simple Dropdown + Rate + Qty + Add Row -->
+          <form id="selectItemForm" class="simple-picker-row">
+            <div class="field">
+              <label for="billingDropdownSelect">Item Select Karein</label>
+              <select id="billingDropdownSelect" aria-label="Select item">
+                <option value="">-- Select Item --</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="pickerRateInput">Rate (₹)</label>
+              <input type="number" id="pickerRateInput" min="0" step="0.01" placeholder="0.00" inputmode="decimal" />
+            </div>
+            <div class="field">
+              <label for="pickerQtyInput">Qty</label>
+              <input type="number" id="pickerQtyInput" min="0.01" step="any" value="1" inputmode="decimal" />
+            </div>
+            <div class="field picker-btn-field">
+              <label>&nbsp;</label>
+              <button type="submit" class="btn btn-primary">+ Add</button>
+            </div>
+          </form>
+
+          <div class="empty-state hidden" id="billingEmptyCatalog">
+            <p>No items saved yet. Menu (☰) se <strong>Add / Manage Items</strong> me items add karein.</p>
+            <button class="btn btn-primary btn-sm" id="emptyGoSettingsBtn" type="button">
+              Add Items Now
+            </button>
+          </div>
+
+          <!-- Inline Custom Item Adder -->
+          <form id="customItemForm" class="custom-item-bar hidden">
+            <input type="text" id="customItemName" placeholder="Custom item name" required />
+            <input type="number" id="customItemPrice" placeholder="Price (₹)" min="0" step="0.01" required inputmode="decimal" />
+            <input type="number" id="customItemQty" placeholder="Qty" min="0.01" step="any" value="1" required inputmode="decimal" />
+            <input type="text" id="customItemUnit" placeholder="Unit" value="case" />
+            <button type="submit" class="btn btn-primary btn-sm">Add</button>
+          </form>
+
+          <div class="table-wrap">
+            <table class="cart-table">
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th class="num">Rate (₹)</th>
+                  <th class="center">Qty</th>
+                  <th class="num">Amount</th>
+                  <th class="center"></th>
+                </tr>
+              </thead>
+              <tbody id="cartTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="empty-state" id="emptyCartState">
+            <p>Abhi bill khali hai. Upar se item select karke <strong>+ Add</strong> dabayein.</p>
+          </div>
+
+          <!-- Payment, Paid/Due & Adjustments -->
+          <div class="billing-meta-grid">
+            <div class="field">
+              <label for="paymentModeSelect">Payment Mode</label>
+              <select id="paymentModeSelect">
+                <option value="Cash">Cash (Full Paid)</option>
+                <option value="UPI">UPI (Full Paid)</option>
+                <option value="Card">Card (Full Paid)</option>
+                <option value="Credit / Udhar">Credit / Udhar (Khata)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="paidAmountInput">Paid Amount (₹)</label>
+              <input type="number" id="paidAmountInput" min="0" step="0.01" placeholder="Auto" inputmode="decimal" />
+            </div>
+            <div class="field">
+              <label for="discountInput">Discount</label>
+              <div class="input-group">
+                <input type="number" id="discountInput" min="0" step="0.01" value="0" inputmode="decimal" />
+                <select id="discountType" aria-label="Discount type">
+                  <option value="flat">₹</option>
+                  <option value="percent">%</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="billNotesInput">Note (Optional)</label>
+              <input type="text" id="billNotesInput" placeholder="e.g. Baaki paisa next week denge" />
+            </div>
+          </div>
+
+          <!-- Compact Total Bar + Submit Button -->
+          <div class="bill-summary-bar">
+            <div class="summary-line">
+              <span>Bill No: <strong id="summaryBillNo">CMP-0101</strong></span>
+              <span>Subtotal: <strong id="summarySubtotal">₹0.00</strong></span>
+            </div>
+            <div class="summary-total-row">
+              <span>Total Amount</span>
+              <strong id="summaryGrandTotal">₹0.00</strong>
+            </div>
+          </div>
+
+          <div class="due-alert hidden" id="billingDueBanner">
+            <span>Khata / Baaki Due:</span>
+            <strong id="billingDueBannerAmt">₹0.00</strong>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-lg submit-bill-btn" id="submitBillBtn">
+            ✅ Submit &amp; Save Bill
+          </button>
+        </div>
+      </div>
+
+      <!-- Hidden Print-Only Receipt (for Print / PDF) -->
+      <div class="print-only">
+        <div class="receipt" id="printableReceipt">
+          <div class="receipt-header">
+            <h3 id="rShopName">My Dukan</h3>
+            <p id="rShopTagline" class="r-muted"></p>
+            <p id="rShopAddress" class="r-small"></p>
+            <p id="rShopPhone" class="r-small"></p>
+            <p id="rShopGstin" class="r-small"></p>
+          </div>
+          <div class="receipt-divider"></div>
+          <div class="receipt-meta">
+            <div><span>Bill No:</span> <strong id="rBillNo">CMP-0101</strong></div>
+            <div><span>Date:</span> <span id="rBillDate"></span></div>
+            <div id="rCustomerRow" class="hidden"><span>Customer:</span> <strong id="rCustomerName"></strong></div>
+            <div id="rCustomerAddressRow" class="hidden"><span>Address:</span> <span id="rCustomerAddress"></span></div>
+            <div id="rCustomerPhoneRow" class="hidden"><span>Mobile:</span> <span id="rCustomerPhone"></span></div>
+            <div><span>Payment:</span> <span id="rPaymentMode">Cash</span></div>
+          </div>
+          <div class="receipt-divider"></div>
+          <table class="receipt-items">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th class="num">Qty</th>
+                <th class="num">Rate</th>
+                <th class="num">Amt</th>
+              </tr>
+            </thead>
+            <tbody id="rItemsBody">
+              <tr><td colspan="4" class="r-empty">No items added yet</td></tr>
+            </tbody>
+          </table>
+          <div class="receipt-divider"></div>
+          <div class="receipt-totals">
+            <div class="r-row"><span>Subtotal</span><span id="rSubtotal">₹0.00</span></div>
+            <div class="r-row hidden" id="rDiscountRow"><span id="rDiscountLabel">Discount</span><span id="rDiscount">-₹0.00</span></div>
+            <div class="r-row r-grand"><span>GRAND TOTAL</span><span id="rGrandTotal">₹0.00</span></div>
+            <div class="r-row hidden" id="rPaidRow"><span>Paid Amount</span><span id="rPaidAmt">₹0.00</span></div>
+            <div class="r-row r-due hidden" id="rDueRow"><span>DUE / BAAKI</span><span id="rDueAmt">₹0.00</span></div>
+          </div>
+          <div class="receipt-footer">
+            <p id="rUpiNote" class="r-small hidden"></p>
+            <p id="rBillNote" class="r-small hidden"></p>
+            <p id="rFooterNote" class="r-muted">Thank you! Visit again 🙏</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Post-Submit Modal: Saved Confirmation + Send on WhatsApp -->
+    <div id="billSubmittedModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="submittedTitle">
+      <div class="modal-card">
+        <button type="button" id="closeSubmitModalBtn" class="modal-close" aria-label="Close">✕</button>
+        <div class="submitted-badge" aria-hidden="true">✅</div>
+        <h2 id="submittedTitle">Bill Saved Successfully!</h2>
+        <p class="muted" id="submittedSubtitle">Bill No: CMP-0101</p>
+
+        <div class="submitted-summary">
+          <div class="s-row">
+            <span>Customer</span>
+            <strong id="submittedCustomer">Walk-in Customer</strong>
+          </div>
+          <div class="s-row">
+            <span>Total Bill</span>
+            <strong id="submittedTotal">₹0.00</strong>
+          </div>
+          <div class="s-row s-due hidden" id="submittedDueRow">
+            <span>Khata Due (Baaki)</span>
+            <strong id="submittedDueAmt">₹0.00</strong>
+          </div>
+        </div>
+
+        <button class="btn btn-whatsapp btn-lg" id="sendWhatsappBtn" type="button">
+          <span>💬</span> Send Bill on WhatsApp
+        </button>
+
+        <div class="action-row" style="margin-top: 0.65rem;">
+          <button class="btn btn-secondary" id="printBillBtn" type="button">
+            🖨️ Print / PDF
+          </button>
+          <button class="btn btn-ghost" id="copyBillTextBtn" type="button">
+            📋 Copy Text
+          </button>
+          <button class="btn btn-primary" id="modalNewBillBtn" type="button">
+            ➕ New Bill
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== PANEL 2: KHATA BOOK (DUE / UDHAR) ==================== -->
+    <section id="tab-khata" class="tab-panel no-print">
+      <div class="khata-summary-grid">
+        <div class="summary-card summary-due">
+          <span class="summary-label">Total Market Due (Baaki)</span>
+          <strong class="summary-value" id="khataTotalDue">₹0.00</strong>
+        </div>
+        <div class="summary-card">
+          <span class="summary-label">Customers with Due</span>
+          <strong class="summary-value" id="khataDueCount">0</strong>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>📒 Khata Book (Udhar / Due)</h2>
+            <p class="muted">Jinka paisa baaki hai wo sab yahan dikhega</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="toggleManualKhataBtn">
+            + Add Manual Entry
+          </button>
+        </div>
+
+        <!-- Manual Udhar / Payment Form -->
+        <form id="manualKhataForm" class="manual-khata-form hidden">
+          <div class="two-col">
+            <div class="field">
+              <label for="khataEntryName">Customer Name *</label>
+              <input type="text" id="khataEntryName" required placeholder="e.g. Verma General Store" />
+            </div>
+            <div class="field">
+              <label for="khataEntryPhone">Mobile No.</label>
+              <input type="tel" id="khataEntryPhone" placeholder="10-digit mobile" inputmode="tel" />
+            </div>
+          </div>
+          <div class="two-col">
+            <div class="field">
+              <label for="khataEntryAddress">Address</label>
+              <input type="text" id="khataEntryAddress" placeholder="Shop / area address" />
+            </div>
+            <div class="field">
+              <label for="khataEntryType">Entry Type</label>
+              <select id="khataEntryType">
+                <option value="due">Udhar / Due (+ Baaki)</option>
+                <option value="payment">Payment Received (- Jama)</option>
+              </select>
+            </div>
+          </div>
+          <div class="two-col">
+            <div class="field">
+              <label for="khataEntryAmount">Amount (₹) *</label>
+              <input type="number" id="khataEntryAmount" min="1" step="0.01" required placeholder="e.g. 500" inputmode="decimal" />
+            </div>
+            <div class="field">
+              <label for="khataEntryNote">Note</label>
+              <input type="text" id="khataEntryNote" placeholder="e.g. Old balance / Cash received" />
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-sm">Save Entry</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="cancelManualKhataBtn">Cancel</button>
+          </div>
+        </form>
+
+        <div class="khata-toolbar">
+          <input type="search" id="khataSearch" placeholder="Search customer name, mobile, address..." />
+          <select id="khataFilterSelect" aria-label="Filter khata customers">
+            <option value="due">Only Due (Baaki)</option>
+            <option value="all">All Customers</option>
+          </select>
+        </div>
+
+        <div id="khataList" class="khata-list"></div>
+
+        <div class="empty-state" id="emptyKhataState">
+          <p>Koi due paisa nahi hai! Jab kisi bill me <strong>Credit / Udhar</strong> ya kam <strong>Paid Amount</strong> dalenge, to yahan automatically Khata ban jayega.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL 3: BILL HISTORY ==================== -->
+    <section id="tab-history" class="tab-panel no-print">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Saved Bills History</h2>
+            <p class="muted">View, edit, or re-send previous bills on WhatsApp</p>
+          </div>
+          <div class="header-actions">
+            <input
+              type="search"
+              id="historySearch"
+              placeholder="Search bill no, customer, phone..."
+              class="search-inline"
+            />
+            <button class="btn btn-danger-ghost btn-sm" id="clearHistoryBtn" type="button">
+              Clear All
+            </button>
+          </div>
+        </div>
+
+        <div id="historyList" class="history-list"></div>
+
+        <div class="empty-state" id="emptyHistoryState">
+          <p>No saved bills yet.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL 4: DUKAN DETAILS (FROM 3-LINE MENU) ==================== -->
+    <section id="tab-shop-settings" class="tab-panel no-print">
+      <div class="card narrow-card">
+        <div class="card-header">
+          <div>
+            <h2>🏪 Dukan Details</h2>
+            <p class="muted">Yeh details har bill aur WhatsApp receipt par aayengi</p>
+          </div>
+        </div>
+
+        <form id="shopSettingsForm" class="form-stack">
+          <div class="field">
+            <label for="settingShopName">Dukan / Shop Name *</label>
+            <input type="text" id="settingShopName" required placeholder="e.g. Jai Hind Campa Agencies" />
+          </div>
+
+          <div class="field">
+            <label for="settingTagline">Tagline / Category</label>
+            <input type="text" id="settingTagline" placeholder="e.g. Authorized Campa Beverage Distributor" />
+          </div>
+
+          <div class="field">
+            <label for="settingAddress">Shop Address</label>
+            <textarea id="settingAddress" rows="2" placeholder="e.g. Main Market, Near Bus Stand"></textarea>
+          </div>
+
+          <div class="two-col">
+            <div class="field">
+              <label for="settingPhone">Shop Phone / WhatsApp</label>
+              <input type="tel" id="settingPhone" placeholder="e.g. 9876543210" inputmode="tel" />
+            </div>
+            <div class="field">
+              <label for="settingCountryCode">WhatsApp Country Code</label>
+              <input type="text" id="settingCountryCode" placeholder="91" value="91" />
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="field">
+              <label for="settingGstin">GSTIN (Optional)</label>
+              <input type="text" id="settingGstin" placeholder="e.g. 08ABCDE1234F1Z5" />
+            </div>
+            <div class="field">
+              <label for="settingUpi">UPI ID (Optional)</label>
+              <input type="text" id="settingUpi" placeholder="e.g. dukan@okicici" />
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="field">
+              <label for="settingBillPrefix">Bill No. Prefix</label>
+              <input type="text" id="settingBillPrefix" placeholder="CMP-" value="CMP-" />
+            </div>
+            <div class="field">
+              <label for="settingNextBillNo">Next Bill Number</label>
+              <input type="number" id="settingNextBillNo" min="1" value="1" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="settingFooterNote">Receipt Footer Message</label>
+            <input
+              type="text"
+              id="settingFooterNote"
+              placeholder="e.g. Thank you for your order! Visit again."
+            />
+          </div>
+
+          <div class="two-col">
+            <div class="field">
+              <label for="settingLoginUser">Dukan Login Username</label>
+              <input type="text" id="settingLoginUser" placeholder="e.g. Owner" />
+            </div>
+            <div class="field">
+              <label for="settingLoginPin">Dukan Login PIN</label>
+              <input type="password" id="settingLoginPin" placeholder="4-digit PIN (e.g. 1234)" inputmode="numeric" />
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg">Save Shop Details</button>
+        </form>
+
+        <div class="backup-bar">
+          <button type="button" class="btn btn-ghost btn-sm" id="exportDataBtn">⬇️ Export Backup</button>
+          <label class="btn btn-ghost btn-sm file-btn">
+            ⬆️ Import Backup
+            <input type="file" id="importDataInput" accept="application/json" hidden />
+          </label>
+          <button type="button" class="btn btn-danger-ghost btn-sm" id="resetSampleBtn">
+            🔄 Reset Sample Data
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL 5: ADD / MANAGE ITEMS (FROM 3-LINE MENU) ==================== -->
+    <section id="tab-item-settings" class="tab-panel no-print">
+      <div class="card narrow-card">
+        <div class="card-header">
+          <div>
+            <h2>📦 Add / Manage Items</h2>
+            <p class="muted">Yahan items add karein — billing time dropdown me select karne ke liye</p>
+          </div>
+        </div>
+
+        <form id="itemForm" class="item-editor-form">
+          <input type="hidden" id="editItemId" value="" />
+          <div class="two-col">
+            <div class="field">
+              <label for="itemNameInput">Item Name *</label>
+              <input type="text" id="itemNameInput" required placeholder="e.g. Campa Cola 500ml (24 pcs)" />
+            </div>
+            <div class="field">
+              <label for="itemCategoryInput">Category</label>
+              <input type="text" id="itemCategoryInput" placeholder="e.g. Campa Cola, Lemon, Water" />
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="field">
+              <label for="itemPriceInput">Rate / Price (₹) *</label>
+              <input type="number" id="itemPriceInput" min="0" step="0.01" required placeholder="e.g. 390" inputmode="decimal" />
+            </div>
+            <div class="field">
+              <label for="itemUnitInput">Unit</label>
+              <select id="itemUnitInput">
+                <option value="case">case</option>
+                <option value="peti">peti</option>
+                <option value="bottle">bottle</option>
+                <option value="can">can</option>
+                <option value="pack">pack</option>
+                <option value="pcs">pcs</option>
+                <option value="box">box</option>
+                <option value="ltr">ltr</option>
+                <option value="kg">kg</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="itemSubmitBtn">+ Add Item</button>
+            <button type="button" class="btn btn-ghost hidden" id="cancelItemEditBtn">Cancel Edit</button>
+          </div>
+        </form>
+
+        <div class="catalog-toolbar">
+          <input type="search" id="settingsItemSearch" placeholder="Search saved items..." />
+          <span class="muted" id="catalogCountLabel">0 items</span>
+        </div>
+
+        <div class="table-wrap catalog-table-wrap">
+          <table class="catalog-table">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Category</th>
+                <th class="num">Price</th>
+                <th class="center">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="settingsItemsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
